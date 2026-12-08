@@ -24,6 +24,7 @@ From: ubuntu:24.04
     export PYOPENGL_PLATFORM=${PYOPENGL_PLATFORM:-egl}
     export LIBERO_CONFIG_PATH=/opt/libero
     export HF_HUB_DISABLE_TELEMETRY=1
+    export NUMBA_CACHE_DIR=${NUMBA_CACHE_DIR:-/tmp/numba_cache_$USER}
 
 %post
     set -eux
