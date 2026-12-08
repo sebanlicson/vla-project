@@ -5,7 +5,7 @@
 set -euo pipefail
 
 ENV_NAME="${ENV_NAME:-vla}"
-WORKDIR="${WORKDIR:-$HOME/vla}"
+WORKDIR="${WORKDIR:-$HOME/data/vla}"
 LEROBOT_REF="${LEROBOT_REF:-v0.7.0}"
 TORCH_INDEX="${TORCH_INDEX:-pypi}"     # set TORCH_INDEX=cu126 if the GPU check below fails
 

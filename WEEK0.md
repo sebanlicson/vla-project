@@ -5,6 +5,11 @@ still the latest release, hf-libero 0.1.5. Goal: by the end, one published SmolV
 checkpoint has run end to end on both machines, with videos, a success count and latency
 numbers, and the results are committed. Budget: 1 to 2 days (target 7 to 8 Dec).
 
+**Changed on 8 Dec:** laptop paths moved to `~/data/vla` (repo at `~/data/vla/vla-project`);
+checked facts filled in: your quota is 3 GPU-h a month (9 usable now) with no SLURM project, and
+the GPU login node is not reachable from outside, so use `login23-1`; the cluster eval runs 1
+episode per task to save GPU-hours.
+
 **Changed on 7 Dec:** new step R (the project repo exists from day one, because the scope
 requires every number to come from a committed file); `prefetch.sh` now also downloads the VLM
 that `smolvla_base` uses (a different repo from the Week 0 checkpoint's) and π0.5 for Week 1;
@@ -22,15 +27,10 @@ scripts/   libero_setup.py  libero_render_smoke.py  eval_timed.py
 
 ## A. Accounts (do first, some of these wait on other people)
 
-- [ ] **RWTH GPU quota. This is the biggest risk in the whole plan.** Since June 2026 every
-      account's "default" project gets only 10 GPU-h on the GPU nodes, and since August 2026
-      new RWTH-S applications with an ML context are rejected and redirected to WestAI projects.
-      10 GPU-h covers Week 0 and roughly one SmolVLA fine-tune, not π0.5 plus all the evals.
-      Today: run `r_wlm_usage -q` on a login node to see your projects and GPU-h, then email your
-      thesis supervisor or the MMI chair and ask to be added to an existing GPU/WestAI project
-      (or whether they'd apply for one with you). A student can't count on getting a project
-      alone. Until that's sorted, keep cluster GPU-hours for training and run evals on Kaggle,
-      JarvisLabs (L4 is enough for LIBERO evals) or the laptop.
+- [x] **RWTH GPU quota (checked 8 Dec).** Student quota: 3 GPU-h a month, 9 usable now with
+      carry-over, no SLURM project, and no chair to ask. Use cluster hours only for Week 0 and
+      SmolVLA training; evaluate on Kaggle or the laptop; paid GPUs need a spending cap (scope,
+      section 7).
 - [ ] **Hugging Face:** create a write token, then on both machines run `hf auth login`.
 - [ ] **PaliGemma license** (π0.5's tokenizer is gated; needed by `prefetch.sh` in C4): accept it
       on https://huggingface.co/google/paligemma-3b-pt-224 with the same account.
@@ -41,14 +41,14 @@ Create an empty **private** repository on GitHub (it goes public at v0.1). Then 
 with the bundle downloaded:
 
 ```bash
-mkdir -p ~/vla-project && cd ~/vla-project
+mkdir -p ~/data/vla/vla-project && cd ~/data/vla/vla-project
 tar xzf ~/Downloads/vla-week0.tar.gz --strip-components=1
 git init -b main && git add -A && git commit -m "Week 0 setup bundle"
 git remote add origin git@github.com:<github-user>/<repo>.git
 git push -u origin main
 ```
 
-Run every laptop command below from `~/vla-project`. The repo is private, so the cluster needs
+Run every laptop command below from `~/data/vla/vla-project` (the repo). LeRobot is cloned next to it into `~/data/vla/lerobot`, and outputs go to `~/data/vla/outputs`. The repo is private, so the cluster needs
 its own access: create an SSH key on the cluster (`ssh-keygen -t ed25519`) and add the public key
 to your GitHub account before C3.
 
@@ -78,8 +78,8 @@ hf auth login
 **L3. Render one LIBERO episode, no policy.**
 
 ```bash
-MUJOCO_GL=egl python scripts/libero_render_smoke.py --out ~/vla/smoke_egl
-xdg-open ~/vla/smoke_egl/first_frame.png        # should show the Franka on the table, both cameras
+MUJOCO_GL=egl python scripts/libero_render_smoke.py --out ~/data/vla/smoke_egl
+xdg-open ~/data/vla/smoke_egl/first_frame.png        # should show the Franka on the table, both cameras
 ```
 
 If EGL fails, try `MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa` (CPU, slower). Note the steps/s
@@ -93,7 +93,7 @@ python scripts/eval_timed.py \
   --policy.path=HuggingFaceVLA/smolvla_libero \
   --env.type=libero --env.task=libero_spatial --env.task_ids='[0]' \
   --eval.n_episodes=2 --eval.batch_size=1 --seed=1000 \
-  --output_dir=$HOME/vla/outputs/w0_laptop
+  --output_dir=$HOME/data/vla/outputs/w0_laptop
 # in a 2nd terminal while it runs:
 watch -n1 nvidia-smi
 ```
@@ -111,20 +111,18 @@ RegApp so you don't type the second factor on every login; keys expire, so note 
 Add this to `~/.ssh/config` on the laptop so one MFA login is reused by later ssh/scp/rsync:
 
 ```
-# replace ab123456 with your HPC username
 Host claix
     HostName login23-1.hpc.itc.rwth-aachen.de
-    User ab123456
+    User vk074743
     ControlMaster auto
     ControlPath ~/.ssh/cm-%r@%h:%p
     ControlPersist 8h
     ServerAliveInterval 60
+# The GPU login node timed out from outside (8 Dec); reach it through login23-1 if at all.
 Host claix-gpu
     HostName login23-g-1.hpc.itc.rwth-aachen.de
-    User ab123456
-    ControlMaster auto
-    ControlPath ~/.ssh/cm-%r@%h:%p
-    ControlPersist 8h
+    User vk074743
+    ProxyJump claix
 ```
 
 Work inside `tmux` on the login node so a dropped connection from India doesn't kill a build.
@@ -132,8 +130,8 @@ Work inside `tmux` on the login node so a dropped connection from India doesn't 
 **C2. Facts to check once (write the answers into the log).**
 
 ```bash
-ssh claix-gpu nvidia-smi --query-gpu=name,driver_version --format=csv   # need >= 580.65 for the default image
-ssh claix 'apptainer --version; echo $HPCWORK $WORK; r_wlm_usage -q'
+ssh claix 'srun -p c23g --gres=gpu:1 -t 00:05:00 nvidia-smi --query-gpu=name,driver_version --format=csv'   # need >= 580.65
+ssh claix 'apptainer --version; echo $HPCWORK $WORK'
 ```
 
 If the driver is below 580.65, build the image with `TORCH_INDEX=cu126` in C3.
@@ -158,7 +156,7 @@ bash cluster/prefetch.sh                        # prints the lerobot/libero revi
 SKIP_PI05=1 bash cluster/prefetch.sh            # alternative if the license isn't through yet
 ```
 
-**C5. Quick interactive check on the GPU login node** (GPU processes are killed after 30 min).
+**C5. Quick interactive check on the GPU login node** (GPU processes are killed after 30 min). Skip it if `ssh claix-gpu` doesn't work; C6 covers the same check in a batch job.
 
 ```bash
 ssh claix-gpu
@@ -181,20 +179,19 @@ device selection before the big eval runs.
 **C7. End-to-end pipeline test: published SmolVLA checkpoint, a few episodes.**
 
 ```bash
-sbatch cluster/w0_eval_smolvla.slurm                       # libero_spatial, 10 tasks x 3 episodes + latency run
-SUITE=libero_10 N_EP=2 sbatch cluster/w0_eval_smolvla.slurm  # optional: the long-horizon suite
+N_EP=1 sbatch cluster/w0_eval_smolvla.slurm    # libero_spatial, 10 tasks x 1 episode + latency run (saves GPU-h)
 ```
 
 The summary at the end of the log gives the success count with a 95% CI, seconds per episode,
 p50 and p90 latency and the video file names. Pull videos to the laptop with
-`rsync -av "claix:$(ssh claix 'echo $HPCWORK')/vla/outputs/" ~/vla/cluster_outputs/`.
+`rsync -av "claix:$(ssh claix 'echo $HPCWORK')/vla/outputs/" ~/data/vla/cluster_outputs/`.
 
-How to read it: 30 episodes is a plumbing check, not a result, and the model card doesn't say
+How to read it: 10 episodes is a plumbing check, not a result, and the model card doesn't say
 how this checkpoint was trained, so it's a third-party checkpoint, not a reproduction. One outside
 reference: a community re-run of this checkpoint reported 79 of 100 on LIBERO-Spatial with
 `n_action_steps=1`, the setting in its config (re-plans every step, so it's slow). If the true
-rate is about 79%, 30 episodes land between 19 and 28 successes 95% of the time; fewer than 19
-points to a setup problem worth checking before Week 1.
+rate is about 79%, 10 episodes usually give 6 or more successes; fewer than 5 points to a setup
+problem worth checking before Week 1.
 
 **C8. Experiment tracking: Trackio replaces W&B in LeRobot 0.7.** Quick check that it logs:
 
@@ -209,12 +206,12 @@ unless you pass `--trackio.private=true`).
 
 ## S. Save the results to the repo (5 min)
 
-The scope's rule: every number traces to a committed file. On the laptop, in `~/vla-project`
+The scope's rule: every number traces to a committed file. On the laptop, in `~/data/vla/vla-project`
 with `conda activate vla` (replace JOBID with the C7 job id):
 
 ```bash
 mkdir -p results/w0/laptop results/w0/h100 env
-cp ~/vla/outputs/w0_laptop/eval_info.json ~/vla/outputs/w0_laptop/latency.json results/w0/laptop/
+cp ~/data/vla/outputs/w0_laptop/eval_info.json ~/data/vla/outputs/w0_laptop/latency.json results/w0/laptop/
 H=$(ssh claix 'echo $HPCWORK')
 scp "claix:$H/vla/outputs/w0_eval_libero_spatial_JOBID/batch/eval_info.json" results/w0/h100/
 scp "claix:$H/vla/outputs/w0_eval_libero_spatial_JOBID/latency/latency.json" results/w0/h100/
@@ -230,11 +227,11 @@ notes as Experiment rows.
 
 - [ ] Repo created and pushed; Week 0 eval files and both pip freezes committed.
 - [ ] Laptop: LIBERO frame renders; SmolVLA runs 2 episodes; p50, p90 and memory recorded.
-- [ ] Cluster: image built and pinned; EGL (or OSMesa) works in a batch job; 30-episode eval
+- [ ] Cluster: image built and pinned; EGL (or OSMesa) works in a batch job; 10-episode eval
       finished with videos; H100 p50 and p90 recorded; lerobot/libero revision recorded.
 - [ ] Week 1 models downloaded (SmolVLA base and its VLM; π0.5 base and tokenizer, or the
       license request pending).
-- [ ] GPU quota confirmed (or a project application sent).
+- [x] GPU quota confirmed: 3 GPU-h a month, 9 usable now.
 
 ## Troubleshooting
 
