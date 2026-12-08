@@ -1,0 +1,10 @@
+# Large or machine-specific outputs stay out of git.
+# Small eval files that README numbers come from are copied into results/ and committed.
+outputs/
+logs/
+*.sif
+*.sif.new
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.trackio/
