@@ -1,0 +1,29 @@
+{
+  "device": "NVIDIA GeForce GTX 1650",
+  "all_calls": {
+    "n": 350,
+    "mean_ms": 832.86,
+    "p50_ms": 828.92,
+    "p90_ms": 851.36,
+    "p99_ms": 882.03
+  },
+  "inference_calls": {
+    "n": 350,
+    "mean_ms": 832.86,
+    "p50_ms": 828.92,
+    "p90_ms": 851.36,
+    "p99_ms": 882.03
+  },
+  "queue_pops": null,
+  "max_gpu_mem_gb": 1.39,
+  "argv": [
+    "--policy.path=HuggingFaceVLA/smolvla_libero",
+    "--env.type=libero",
+    "--env.task=libero_spatial",
+    "--env.task_ids=[0]",
+    "--eval.n_episodes=2",
+    "--eval.batch_size=1",
+    "--seed=1000",
+    "--output_dir=/home/seban/data/vla/outputs/w0_laptop"
+  ]
+}
