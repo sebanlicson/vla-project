@@ -5,6 +5,8 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --time=00:20:00
 #SBATCH --output=logs/%x-%j.out
+#SBATCH --mail-type=BEGIN,END,FAIL
+#SBATCH --mail-user=sebanlicson@gmail.com
 # Uncomment the next line (remove one #) if GPU jobs must be charged to a project:
 ##SBATCH --account=<your_project>
 # Headless rendering test on a real GPU batch node: EGL first, OSMesa as fallback.

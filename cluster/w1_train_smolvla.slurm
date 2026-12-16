@@ -5,6 +5,8 @@
 #SBATCH --cpus-per-task=24            # max per GPU on c23g
 #SBATCH --time=04:00:00               # the budget cap: billed = elapsed x GPUs
 #SBATCH --output=logs/%x-%j.out
+#SBATCH --mail-type=BEGIN,END,FAIL
+#SBATCH --mail-user=sebanlicson@gmail.com
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 source cluster/env.sh

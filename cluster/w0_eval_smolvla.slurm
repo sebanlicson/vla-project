@@ -5,6 +5,8 @@
 #SBATCH --cpus-per-task=24
 #SBATCH --time=01:00:00
 #SBATCH --output=logs/%x-%j.out
+#SBATCH --mail-type=BEGIN,END,FAIL
+#SBATCH --mail-user=sebanlicson@gmail.com
 ##SBATCH --account=<your_project>
 # End-to-end pipeline test: published SmolVLA LIBERO checkpoint, a few episodes, timed.
 # Billed as elapsed GPU time, so the time limit is kept short (default project = 10 GPU-h).
