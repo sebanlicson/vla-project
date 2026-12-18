@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 source cluster/env.sh
 export HF_HUB_OFFLINE=1
-REV=${REV:?set REV=<lerobot/libero revision>}
+REV=${REV:-a1aaacb7f6cd6ee5fb43120f673cebb0cfea7dd4}
 START=$(date +%s); BUDGET_S=$((4*3600)); MARGIN_S=1200   # margin: startup, checkpoints, noise
 J=$SLURM_JOB_ID
 nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used --format=csv -l 30 > logs/gpu-$J.csv &
@@ -33,6 +33,7 @@ else
   STEPS=20000; echo "WARN: could not parse step time, fallback STEPS=$STEPS"
 fi
 echo "CALIBRATION updt_s=$UPDT data_s=$DATA seconds_left=$LEFT -> STEPS=$STEPS"
+if [[ "${1:-}" == smoke ]]; then echo "SMOKE done"; exit 0; fi
 
 # --- REAL RUN: LR decay tied to STEPS
 vla_exec lerobot-train "${COMMON[@]}" \
